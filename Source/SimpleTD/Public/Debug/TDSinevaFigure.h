@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/Pawn.h"
-#include "InputCoreTypes.h"
+#include "TDInputAction.h"
 #include "TDSinevaFigure.generated.h"
 
 class USkeletalMeshComponent;
@@ -28,26 +28,33 @@ public:
 
 	void ShowFrame(int32 Frame, bool bFreeze);
 
-	void Input(FKey Key);
+	void HandleAction(FName Command);
 
 private:
 	int32 View = 0;
 };
 
 /** Each PIE client owns its camera from possession onward, including late joins. */
-UCLASS()
+UCLASS(Config=Game)
 class SIMPLETD_API ATDSinevaCamera : public APawn
 {
 	GENERATED_BODY()
 
 public:
 	ATDSinevaCamera();
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
+	virtual void UnPossessed() override;
 	virtual void BeginPlay() override;
 	virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
 	virtual void SetupPlayerInputComponent(UInputComponent* PlayerInputComponent) override;
 
 private:
-	void Input(FKey Key);
+	UPROPERTY(Config)
+	TSoftObjectPtr<UInputMappingContext> InputContext;
+
+	FTDInputBindings InputBindings;
+
+	void HandleAction(FName Command);
 	TWeakObjectPtr<ATDSinevaFigure> Stage;
 };
 

@@ -123,6 +123,7 @@ public:
 	FText TipAction() const;
 
 private:
+	FString Shortcut(FName Command) const;
 	const FTDGrantedSkill* InspectedSkill() const;
 	int32 InspectedIndex = INDEX_NONE;
 	void UpdateClocks();

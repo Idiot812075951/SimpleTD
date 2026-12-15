@@ -66,7 +66,7 @@ public:
 	UFUNCTION(meta=(AICallable), Category="TDDefense")
 	static FString ImportStarDevourers();
 
-	/** Exercise a live UI button or tower command in PIE only. */
+	/** PIE only. Use Bindings to inspect Enhanced Input, Key_Q etc. to inject the mapped action, or a UI button ID. */
 	UFUNCTION(meta=(AICallable), Category="TDDefense")
 	static FString TestDefense(const FString& Command);
 

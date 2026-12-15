@@ -336,7 +336,8 @@ bool FTDAutomaticTest::RunTest(const FString& Parameters)
 	Test.Advance(.02);
 	TestTrue(TEXT("Automatic W primes"), Test.Hero->Cooldown("W") > 0.f);
 	TestFalse(TEXT("W does not enable attacks"), Test.Hero->IsAutomatic("Attack"));
-	Test.Tower->Command("T");
+	Test.Tower->Command("ToggleAttack");
+	TestTrue(TEXT("ToggleAttack enables basic attacks"), Test.Hero->IsAutomatic("Attack"));
 	Test.Advance(.02);
 	TestTrue(TEXT("Independent AA"), Test.Hero->Cooldown("Attack") > 0.f);
 	TestTrue(TEXT("R still on"), Test.Hero->IsAutomatic("R"));

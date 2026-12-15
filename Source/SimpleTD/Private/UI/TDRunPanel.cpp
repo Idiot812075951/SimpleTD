@@ -308,13 +308,23 @@ float UTDRunPanel::HealthRatio() const
 	return V.MaxHealth > 0.f ? V.Health / V.MaxHealth : 0.f;
 }
 
+FString UTDRunPanel::Shortcut(FName Command) const
+{
+	const auto* PC = GetOwningPlayer<ATDDefenseController>();
+	const FText Label = PC ? PC->KeyLabel(Command) : FText::GetEmpty();
+	return Label.IsEmpty() ? TEXT("—") : Label.ToString();
+}
+
 FText UTDRunPanel::ModeText() const
 {
 	if (!Tower.IsValid() || !Tower->GetCombat()->IsAlive())
 	{
-		return FText::FromString(TEXT("重新挑战    ENTER"));
+		return FText::FromString(TEXT("重新挑战    ") + Shortcut(TEXT("Restart")));
 	}
-	return FText::FromString(Tower->IsAutomatic() ? TEXT("自动普攻   ·   开     [T]") : TEXT("自动普攻   ·   关     [T]     空格普攻"));
+	const FString Toggle = Shortcut(TEXT("ToggleAttack"));
+	return FText::FromString(Tower->IsAutomatic()
+		? FString::Printf(TEXT("自动普攻   ·   开     [%s]"), *Toggle)
+		: FString::Printf(TEXT("自动普攻   ·   关     [%s]     %s普攻"), *Toggle, *Shortcut(TEXT("Attack"))));
 }
 
 void UTDRunPanel::Purchase(int32 Index)
@@ -329,7 +339,7 @@ void UTDRunPanel::ChangeMode()
 {
 	if (Tower.IsValid())
 	{
-		Tower->Command(Tower->GetCombat()->IsAlive() ? TEXT("T") : TEXT("Enter"));
+		Tower->Command(Tower->GetCombat()->IsAlive() ? TEXT("ToggleAttack") : TEXT("Restart"));
 	}
 }
 
@@ -388,11 +398,11 @@ FText UTDRunPanel::AutoLabel(int32 Index) const
 			case ETDInputResult::Expired: Message = TEXT("超时"); break;
 			case ETDInputResult::Blocked: break;
 			}
-			return FText::FromString(FString::Printf(TEXT("%s %s"), *InputSlot.ToString(), Message));
+			return FText::FromString(FString::Printf(TEXT("%s %s"), *Shortcut(InputSlot), Message));
 		}
 	}
 	const bool bAuto = Tower.IsValid() && Tower->GetCombat()->IsAutomatic(InputSlot);
-	return FText::FromString(FString::Printf(TEXT("%s %s"), *InputSlot.ToString(), bAuto ? TEXT("自动") : TEXT("手动")));
+	return FText::FromString(FString::Printf(TEXT("%s %s"), *Shortcut(InputSlot), bAuto ? TEXT("自动") : TEXT("手动")));
 }
 
 float UTDRunPanel::ClockFraction(int32 Index) const
@@ -566,7 +576,7 @@ FText UTDRunPanel::TipTitle() const
 	{
 		return FText::GetEmpty();
 	}
-	const FString Key = InspectedIndex == 0 ? TEXT("被动") : SkillSlot(InspectedIndex).ToString();
+	const FString Key = InspectedIndex == 0 ? TEXT("被动") : Shortcut(SkillSlot(InspectedIndex));
 	return FText::FromString(Key + TEXT("   ·   ") + Grant->DisplayName.ToString());
 }
 
@@ -623,5 +633,5 @@ FText UTDRunPanel::TipAction() const
 	}
 	const FName InputSlot = SkillSlot(InspectedIndex);
 	return FText::FromString(FString::Printf(TEXT("按 %s 施放     ·     点击图标%s自动施放"),
-		*InputSlot.ToString(), Tower->GetCombat()->IsAutomatic(InputSlot) ? TEXT("关闭") : TEXT("开启")));
+		*Shortcut(InputSlot), Tower->GetCombat()->IsAutomatic(InputSlot) ? TEXT("关闭") : TEXT("开启")));
 }

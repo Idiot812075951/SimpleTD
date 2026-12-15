@@ -2,24 +2,27 @@
 
 #include "Defense/TDDefenseMode.h"
 #include "Defense/TDDefenseTower.h"
-#include "Components/InputComponent.h"
 #include "Engine/World.h"
 #include "Net/UnrealNetwork.h"
 
 void ATDDefenseController::SetupInputComponent()
 {
 	Super::SetupInputComponent();
-	for (const FKey& Key : {EKeys::Q, EKeys::W, EKeys::E, EKeys::R, EKeys::T, EKeys::SpaceBar, EKeys::Enter})
-	{
-		InputComponent->BindKey(Key, IE_Pressed, this, &ThisClass::HandleKey);
-	}
+	InputBindings.Bind(this, InputComponent, InputContext, this, &ThisClass::HandleAction);
 }
 
-void ATDDefenseController::HandleKey(FKey Key)
+void ATDDefenseController::EndPlay(const EEndPlayReason::Type Reason)
 {
-	if (ATDDefenseTower* Tower = GetPawn<ATDDefenseTower>())
+	InputBindings.Reset();
+	Super::EndPlay(Reason);
+}
+
+void ATDDefenseController::HandleAction(FName Command)
+{
+	ATDDefenseTower* Tower = GetPawn<ATDDefenseTower>();
+	if (!bChoosingHero && Tower)
 	{
-		Tower->Command(Key == EKeys::SpaceBar ? FName(TEXT("Attack")) : Key.GetFName());
+		Tower->Command(Command);
 	}
 }
 

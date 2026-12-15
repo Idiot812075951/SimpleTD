@@ -107,6 +107,7 @@ void ATDCombatLab::StartPlay()
 		View->PostProcessSettings.AutoExposureApplyPhysicalCameraExposure = false;
 		PC->bAutoManageActiveCameraTarget = false;
 		PC->SetViewTarget(Camera);
+		InputBindings.Bind(PC, PC->InputComponent, InputContext, this, &ThisClass::HandleAction);
 	}
 
 	Tower = World->SpawnActor<ATDDefenseTower>(ATDDefenseMode::ResolveHero(TEXT("Darius")))->GetCombat();
@@ -174,25 +175,18 @@ bool ATDCombatLab::RunCommand(FName Command)
 	return bStarted;
 }
 
+void ATDCombatLab::EndPlay(const EEndPlayReason::Type Reason)
+{
+	InputBindings.Reset();
+	Super::EndPlay(Reason);
+}
+
 void ATDCombatLab::Tick(float DeltaSeconds)
 {
 	Super::Tick(DeltaSeconds);
-	APlayerController* PC = GetWorld()->GetFirstPlayerController();
-	if (!PC || !Tower)
+	if (!Tower)
 	{
 		return;
-	}
-	static const TPair<FKey, FName> Keys[] = {
-		{EKeys::Q, TEXT("Q")}, {EKeys::W, TEXT("W")}, {EKeys::E, TEXT("E")}, {EKeys::R, TEXT("R")},
-		{EKeys::SpaceBar, TEXT("Attack")}, {EKeys::T, TEXT("Auto")}, {EKeys::Tab, TEXT("Next")},
-		{EKeys::BackSpace, TEXT("Reset")}
-	};
-	for (const auto& Pair : Keys)
-	{
-		if (PC->WasInputKeyJustPressed(Pair.Key))
-		{
-			RunCommand(Pair.Value);
-		}
 	}
 	if (bAutoAttack && !Tower->IsBusy() && Tower->Cooldown(TEXT("Attack")) <= 0.f)
 	{

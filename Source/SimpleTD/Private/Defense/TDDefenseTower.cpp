@@ -197,13 +197,13 @@ void ATDDefenseTower::Command_Implementation(FName Action)
 {
 	if (!Combat->IsAlive())
 	{
-		if (Action == TEXT("Enter") && GetNetMode() == NM_Standalone)
+		if (Action == TEXT("Restart") && GetNetMode() == NM_Standalone)
 		{
 			UGameplayStatics::OpenLevel(this, FName(*UGameplayStatics::GetCurrentLevelName(this)));
 		}
 		return;
 	}
-	if (Action == TEXT("T"))
+	if (Action == TEXT("ToggleAttack"))
 	{
 		ToggleAutomatic(TEXT("Attack"));
 	}

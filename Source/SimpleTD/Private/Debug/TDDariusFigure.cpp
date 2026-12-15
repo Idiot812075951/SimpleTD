@@ -24,7 +24,7 @@
 #include "NiagaraSystem.h"
 #include "ProceduralMeshComponent.h"
 
-namespace
+namespace TDDariusFX
 {
 	const FName Attack(TEXT("Attack")), Q(TEXT("Q")), W(TEXT("W")), E(TEXT("E")), R(TEXT("R"));
 	const FName Edge(TEXT("fx_edge")), Hook(TEXT("fx_hook"));
@@ -32,7 +32,10 @@ namespace
 	const FLinearColor Ember(1.f,.29f,.045f);
 	const FLinearColor Gold(1.f,.86f,.43f);
 	const FLinearColor Jade(.05f,1.f,.48f);
+}
 
+namespace
+{
 	// Cosmetic curves use -1 at start, 0 at impact, 1 at the end of recovery.
 	// Moving a notify or changing attack speed also retimes the trail and telegraph.
 	float SwingPhase(const UAnimMontage& Montage, float Position)
@@ -265,7 +268,7 @@ void ATDDariusFigure::PlayCue(const FGameplayCueParameters& Cue)
 	else
 	{
 		static const TMap<FGameplayTag, FName> Motions = {
-			{TDKit::CueAttack, Attack}, {TDKit::CueQ, Q}, {TDKit::CueW, W}, {TDKit::CueE, E}, {TDKit::CueR, R}
+			{TDKit::CueAttack, TDDariusFX::Attack}, {TDKit::CueQ, TDDariusFX::Q}, {TDKit::CueW, TDDariusFX::W}, {TDKit::CueE, TDDariusFX::E}, {TDKit::CueR, TDDariusFX::R}
 		};
 		const FName Motion = Motions.FindRef(Tag);
 		if (!Motion.IsNone())
@@ -277,7 +280,7 @@ void ATDDariusFigure::PlayCue(const FGameplayCueParameters& Cue)
 
 void ATDDariusFigure::OnHit(FVector Point, bool bExecute)
 {
-	Hits.Add({Point, GetWorld()->GetTimeSeconds(), bExecute, Active == R, Active == Q && bSweepHealed});
+	Hits.Add({Point, GetWorld()->GetTimeSeconds(), bExecute, Active == TDDariusFX::R, Active == TDDariusFX::Q && bSweepHealed});
 	if (Burst)
 	{
 		UNiagaraFunctionLibrary::SpawnSystemAtLocation(this, Burst, Point, FRotator::ZeroRotator,
@@ -317,17 +320,17 @@ void ATDDariusFigure::Tick(float DeltaSeconds)
 	Hits.RemoveAll([Now](const FStrike& H) { return Now - H.Time > .58; });
 	Links.RemoveAll([Now](const FLink& L) { return !L.Target.IsValid() || Now - L.Time > .34; });
 	Trail.RemoveAll([Now](const FSample& S) { return Now - S.Time > .155; });
-	const bool bTrail = (Active == Q && Swing >= -.2f && Swing <= .55f) ||
-		((Active == W || Active == Attack) && Swing >= -.25f && Swing <= .4f) ||
-		(Active == R && Swing >= -.25f && Swing <= .15f);
+	const bool bTrail = (Active == TDDariusFX::Q && Swing >= -.2f && Swing <= .55f) ||
+		((Active == TDDariusFX::W || Active == TDDariusFX::Attack) && Swing >= -.25f && Swing <= .4f) ||
+		(Active == TDDariusFX::R && Swing >= -.25f && Swing <= .15f);
 	if (bTrail)
 	{
-		Trail.Add({Hero->GetSocketLocation(Edge), Hero->GetSocketLocation(Hook), Now});
+		Trail.Add({Hero->GetSocketLocation(TDDariusFX::Edge), Hero->GetSocketLocation(TDDariusFX::Hook), Now});
 	}
 	if (Vinyl)
 	{
 		const float Pulse = bRage ? 1.8f + .57f * FMath::Sin(Now * 10.) : 0.f;
-		Vinyl->SetVectorParameterValue(TEXT("Rage"), Crimson * Pulse);
+		Vinyl->SetVectorParameterValue(TEXT("Rage"), TDDariusFX::Crimson * Pulse);
 	}
 	DrawEffects(Swing);
 }
@@ -338,7 +341,7 @@ FString ATDDariusFigure::Describe() const
 	const UAnimMontage* Montage = Anim ? Anim->GetCurrentActiveMontage() : nullptr;
 	return FString::Printf(TEXT("Motion=%s Played=%d ABP=%s Montage=%.3f Edge=%s Rage=%d Armed=%d Marks=%d Drops=%d Trail=%d Links=%d Hits=%d"),
 		*Active.ToString(), Played, *GetNameSafe(Anim ? Anim->GetClass() : nullptr),
-		Montage ? Anim->Montage_GetPosition(Montage) : -1.f, *Hero->GetSocketLocation(Edge).ToCompactString(),
+		Montage ? Anim->Montage_GetPosition(Montage) : -1.f, *Hero->GetSocketLocation(TDDariusFX::Edge).ToCompactString(),
 		bRage, bArmed, Crests->GetInstanceCount(), Drops->GetInstanceCount(), Trail.Num(), Links.Num(), Hits.Num());
 }
 
@@ -382,11 +385,11 @@ void ATDDariusFigure::DrawEffects(float Swing)
 	const FVector Center=GetActorLocation();
 	const FVector Ground(Center.X,Center.Y,5.);
 	const double Now=GetWorld()->GetTimeSeconds();
-	const FVector Blade=Hero->GetSocketLocation(Edge);
-	const FVector Tip=Hero->GetSocketLocation(Hook);
+	const FVector Blade=Hero->GetSocketLocation(TDDariusFX::Edge);
+	const FVector Tip=Hero->GetSocketLocation(TDDariusFX::Hook);
 	const double Facing=FMath::Atan2(Forward.Y,Forward.X);
 	// Place the test range lines in the world so the figure occludes them.
-	if (Active != Q)
+	if (Active != TDDariusFX::Q)
 	{
 		const float Reach = Source->GetStat(ETDStat::AttackRange);
 		Ink.Arc(Ground, Reach > 0.f ? Reach : Radius, 2.,FLinearColor(.026f,.146f,.185f));
@@ -399,20 +402,20 @@ void ATDDariusFigure::DrawEffects(float Swing)
 	{
 		for (int32 K=0; K<3; ++K)
 		{
-			Ink.Arc(Center+Z*5.,98.,21.,Crimson*2.5f,Now*4.+K*2.094,1.7,31.);
+			Ink.Arc(Center+Z*5.,98.,21.,TDDariusFX::Crimson*2.5f,Now*4.+K*2.094,1.7,31.);
 		}
 		for (int32 K=0; K<13; ++K)
 		{
 			const double T=FMath::Frac(Now*1.36+K*.618);
 			const double A=K*2.4+T*2.;
 			const FVector P=Center+FVector(FMath::Cos(A)*80.,FMath::Sin(A)*80.,T*172.);
-			Ink.Beam(P,P+Z*(24.*(1.-T)),2.4,Crimson*(3.f*(1.-T)));
+			Ink.Beam(P,P+Z*(24.*(1.-T)),2.4,TDDariusFX::Crimson*(3.f*(1.-T)));
 		}
 	}
-	if (bArmed || (Active == W && Swing < .4f))
+	if (bArmed || (Active == TDDariusFX::W && Swing < .4f))
 	{
-		Ink.Beam(Blade,Tip,7,Crimson*1.9f);
-		Ink.Glint(Blade,21.+6.*FMath::Sin(Now*14.),Ember*3.f);
+		Ink.Beam(Blade,Tip,7,TDDariusFX::Crimson*1.9f);
+		Ink.Glint(Blade,21.+6.*FMath::Sin(Now*14.),TDDariusFX::Ember*3.f);
 	}
 	for (int32 I=1; I<Trail.Num(); ++I)
 	{
@@ -420,17 +423,17 @@ void ATDDariusFigure::DrawEffects(float Swing)
 		const FSample& B=Trail[I];
 		const float Strength=FMath::Clamp(1.-(Now-A.Time)/.16,0.,1.);
 		const FVector H0=FMath::Lerp(A.Edge,A.Hook,.67), H1=FMath::Lerp(B.Edge,B.Hook,.67);
-		Ink.Quad(H0,H1,B.Edge,A.Edge,Crimson*(.06f*Strength),Crimson*(3.f*Strength));
-		Ink.Beam(A.Edge,B.Edge,2.7,Gold*(2.8f*Strength));
+		Ink.Quad(H0,H1,B.Edge,A.Edge,TDDariusFX::Crimson*(.06f*Strength),TDDariusFX::Crimson*(3.f*Strength));
+		Ink.Beam(A.Edge,B.Edge,2.7,TDDariusFX::Gold*(2.8f*Strength));
 	}
-	if (Active == Q && Swing >= -.8f && Swing <= .6f)
+	if (Active == TDDariusFX::Q && Swing >= -.8f && Swing <= .6f)
 	{
 		const float T = FMath::Clamp((Swing + .8f) / .6f, 0.f, 1.f);
-		Ink.Arc(Ground,Radius,42.,Crimson*(.28f+T*.82f));
-		Ink.Arc(Ground,Radius,4.,Ember*1.8f);
+		Ink.Arc(Ground,Radius,42.,TDDariusFX::Crimson*(.28f+T*.82f));
+		Ink.Arc(Ground,Radius,4.,TDDariusFX::Ember*1.8f);
 		for (int32 K=0; K<8; ++K)
 		{
-			Ink.Arc(Ground,Radius-48.,5.,Ember*.9f,Now+K*.7854,.64);
+			Ink.Arc(Ground,Radius-48.,5.,TDDariusFX::Ember*.9f,Now+K*.7854,.64);
 		}
 		if (Swing >= -.2f)
 		{
@@ -440,37 +443,37 @@ void ATDDariusFigure::DrawEffects(float Swing)
 				const float Fade = (1.f - I / 7.f) * FMath::Clamp((.6f - Swing) * 4.f, 0.f, 1.f);
 				const double A=Angle+.43*I;
 				const FVector P=Ground+Z*(62.-I*3.);
-				Ink.Arc(P,Radius-3.,78.-I*7.,Crimson*(2.75f*Fade),A,.44);
-				Ink.Arc(P,Radius,6.,Gold*(3.f*Fade),A,.44);
+				Ink.Arc(P,Radius-3.,78.-I*7.,TDDariusFX::Crimson*(2.75f*Fade),A,.44);
+				Ink.Arc(P,Radius,6.,TDDariusFX::Gold*(3.f*Fade),A,.44);
 			}
 		}
 	}
-	if (Active == E && Swing > -.6f && Swing < .2f)
+	if (Active == TDDariusFX::E && Swing > -.6f && Swing < .2f)
 	{
-		Ink.Beam(Blade,Tip,3.,Gold*2.f);
-		Ink.Glint(Tip,22.,Ember*3.f);
+		Ink.Beam(Blade,Tip,3.,TDDariusFX::Gold*2.f);
+		Ink.Glint(Tip,22.,TDDariusFX::Ember*3.f);
 	}
 	for (const FLink& L : Links)
 	{
 		const double T=(Now-L.Time)/.34;
 		const FVector P=L.Target->GetActorLocation();
-		Ink.Beam(P,Tip,3.,Ember*(2.*(1.-T)));
-		Ink.Beam(L.Start,L.End,8.,Crimson*(1.-T));
-		Ink.Arc(P,49.,12.,Gold*(1.-T),Now*8.,5.,20.);
+		Ink.Beam(P,Tip,3.,TDDariusFX::Ember*(2.*(1.-T)));
+		Ink.Beam(L.Start,L.End,8.,TDDariusFX::Crimson*(1.-T));
+		Ink.Arc(P,49.,12.,TDDariusFX::Gold*(1.-T),Now*8.,5.,20.);
 	}
-	if (Active == R && Swing >= -.25f && Swing < .25f)
+	if (Active == TDDariusFX::R && Swing >= -.25f && Swing < .25f)
 	{
 		const float Fade = FMath::Clamp((.25f - Swing) * 4.f, 0.f, 1.f);
 		for (int32 I=1; I<4; ++I)
 		{
 			const FVector P=Blade-Forward*(I*11.);
-			Ink.Beam(P,P+Z*(155.-I*21.)-Forward*44.,8.-I,Crimson*(Fade*1.6f));
+			Ink.Beam(P,P+Z*(155.-I*21.)-Forward*44.,8.-I,TDDariusFX::Crimson*(Fade*1.6f));
 		}
 	}
-	if (Active == R && Swing >= 0.f && Swing < .8f)
+	if (Active == TDDariusFX::R && Swing >= 0.f && Swing < .8f)
 	{
 		const double U = Swing / .8;
-		Ink.Arc(Center+Z*4.,60.+U*119.,19.,Ember*(2.*(1.-U)));
+		Ink.Arc(Center+Z*4.,60.+U*119.,19.,TDDariusFX::Ember*(2.*(1.-U)));
 	}
 	TArray<FTransform> DropPoses;
 	TArray<FTransform> CrestPoses;
@@ -530,8 +533,8 @@ void ATDDariusFigure::DrawEffects(float Swing)
 				const FVector Foot = Anchor + Ink.Up * 44. - Ink.Right * 11. + Ink.View * 8.;
 				const FVector Peak = Emblem + Ink.Right * 12. + Ink.Up * 51. + Ink.View * 8.;
 				const FVector Core = Emblem + Ink.View * 8.;
-				Ink.Quad(Core-Ink.Right*11., Core+Ink.Right*11., Foot, Foot, Crimson*.84f, FLinearColor::Black);
-				Ink.Quad(Core-Ink.Right*9., Core+Ink.Right*9., Peak, Peak, Crimson*.68f, FLinearColor::Black);
+				Ink.Quad(Core-Ink.Right*11., Core+Ink.Right*11., Foot, Foot, TDDariusFX::Crimson*.84f, FLinearColor::Black);
+				Ink.Quad(Core-Ink.Right*9., Core+Ink.Right*9., Peak, Peak, TDDariusFX::Crimson*.68f, FLinearColor::Black);
 			}
 		}
 		if (Enemy->HasStatus(TDCombat::Slow))
@@ -547,13 +550,13 @@ void ATDDariusFigure::DrawEffects(float Swing)
 		const FVector P=H.Point;
 		if (Fade>0.)
 		{
-			Ink.Glint(P-Ink.View*70.,56.*Fade,Gold*(3.f*Fade));
-			Ink.Arc(FVector(P.X,P.Y,7.),55.+Age*200.,16.,Ember*(2.f*Fade));
+			Ink.Glint(P-Ink.View*70.,56.*Fade,TDDariusFX::Gold*(3.f*Fade));
+			Ink.Arc(FVector(P.X,P.Y,7.),55.+Age*200.,16.,TDDariusFX::Ember*(2.f*Fade));
 			for (int32 K=0; K<8; ++K)
 			{
 				const FVector D=Ink.Right*FMath::Cos(K*.7854)+Ink.Up*FMath::Sin(K*.7854);
 				const FVector Start=P-Ink.View*68.+D*(26.+Age*134.);
-				Ink.Beam(Start,Start+D*(32.f*Fade),2.*Fade,Ember*(3.f*Fade));
+				Ink.Beam(Start,Start+D*(32.f*Fade),2.*Fade,TDDariusFX::Ember*(3.f*Fade));
 			}
 			if (H.bFinish)
 			{
@@ -561,8 +564,8 @@ void ATDDariusFigure::DrawEffects(float Swing)
 				const FVector BasePoint = P-Ink.View*54.-Z*38.;
 				const FVector Peak = BasePoint+Z*332.;
 				const FVector Side = Ink.Right*Width*Fade;
-				Ink.Quad(BasePoint-Side,BasePoint+Side,Peak+Side*.12,Peak-Side*.12,Crimson*2.f,Crimson*.03f);
-				Ink.Quad(BasePoint-Side*.19,BasePoint+Side*.19,Peak,Peak,Gold*2.f,Ember*.18f);
+				Ink.Quad(BasePoint-Side,BasePoint+Side,Peak+Side*.12,Peak-Side*.12,TDDariusFX::Crimson*2.f,TDDariusFX::Crimson*.03f);
+				Ink.Quad(BasePoint-Side*.19,BasePoint+Side*.19,Peak,Peak,TDDariusFX::Gold*2.f,TDDariusFX::Ember*.18f);
 			}
 		}
 		if (H.bExecute)
@@ -577,11 +580,11 @@ void ATDDariusFigure::DrawEffects(float Swing)
 			{
 				const double U=FMath::Clamp(Age*2.38-K*.063,0.,1.);
 				const FVector A=FMath::Lerp(P,Center+Z*84.,U)+Z*(97.*FMath::Sin(U*UE_PI));
-				Ink.Glint(A,16.-K*2.,Jade*(2.7f-K*.35f));
+				Ink.Glint(A,16.-K*2.,TDDariusFX::Jade*(2.7f-K*.35f));
 			}
 			if (Age>.27)
 			{
-				Ink.Arc(Center+Z*((Age-.27)*280.),68.,17.,Jade*1.3f,Now*9.,5.,26.);
+				Ink.Arc(Center+Z*((Age-.27)*280.),68.,17.,TDDariusFX::Jade*1.3f,Now*9.,5.,26.);
 			}
 		}
 	}

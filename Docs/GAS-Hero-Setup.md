@@ -20,6 +20,14 @@
 
 按 Q、W、E、R 手动施放，空格普攻，T 切换普攻自动。点击技能栏的各个技能单独切换自动。剑圣冥想期间再按 W 会提前结束引导。施法中按键会保留最近一次未冷却的操作，最多等待 1.5 秒，恢复后优先于自动施法。技能栏会短暂显示排队、施放或无法施放的原因。测试数值时建议先关掉自动施法，避免其他技能干扰。
 
+### 修改快捷键
+
+在内容浏览器打开 `/Game/Input/IMC_Defense`，修改动作对应的按键，保存后重新开始 PIE。例如将 `IA_SkillQ` 改绑到数字 1，保留动作的 `Command = Q`，它仍然请求第一个技能槽，战斗面板会显示实际键名。为同一动作添加第二个按键时，复用原动作资源即可。单机阵亡后默认按回车重新挑战。
+
+训练场、剑圣展示和深蓝展示分别使用 `IMC_CombatLab`、`IMC_MasterYiPreview` 和 `IMC_SinevaPreview`。各场景在 [DefaultGame.ini](../Config/DefaultGame.ini) 的对应类下配置 `InputContext`。所有动作在按下时触发一次，正式战斗仍由服务器校验技能和目标。
+
+### 波次
+
 刷怪参数在 [DefaultGame.ini](../Config/DefaultGame.ini) 的 `TDDefenseMode` 段。默认每组 4 只（GroupSize），每 30 只进入下一波（EnemiesPerWave），攻击力倍率 0.32（AttackMultiplier），普通、精英和首领均适用。
 
 ## 朝向和击倒

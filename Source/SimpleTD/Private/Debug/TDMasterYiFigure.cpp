@@ -5,7 +5,6 @@
 #include "Animation/AnimSequence.h"
 #include "Blueprint/UserWidget.h"
 #include "Camera/CameraTypes.h"
-#include "Components/InputComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -105,10 +104,7 @@ void ATDMasterYiFigure::StartPreview()
 	}
 	PC->SetViewTarget(this);
 	EnableInput(PC);
-	for (const FKey& Key : { EKeys::SpaceBar, EKeys::P, EKeys::Q, EKeys::W, EKeys::E, EKeys::R, EKeys::V, EKeys::T, EKeys::BackSpace })
-	{
-		InputComponent->BindKey(Key, IE_Pressed, this, &ATDMasterYiFigure::Input);
-	}
+	InputBindings.Bind(PC, InputComponent, InputContext, this, &ThisClass::HandleAction);
 	Overlay = CreateWidget<UUserWidget>(PC, PreviewOverlay);
 	if (Overlay)
 	{
@@ -118,6 +114,7 @@ void ATDMasterYiFigure::StartPreview()
 
 void ATDMasterYiFigure::EndPlay(const EEndPlayReason::Type Reason)
 {
+	InputBindings.Reset();
 	GetWorldTimerManager().ClearTimer(PreviewTimer);
 	if (PreviewOverlay && GetWorld()->GetFirstPlayerController())
 	{
@@ -177,11 +174,6 @@ bool ATDMasterYiFigure::PlayMotion(FName Motion, float Rate)
 	}
 	Anim->StopSlotAnimation(0.f, TEXT("DefaultSlot"));
 	return Anim->PlaySlotAnimationAsDynamicMontage(Clip, TEXT("DefaultSlot"), .035f, .065f, Rate) != nullptr;
-}
-
-void ATDMasterYiFigure::Input(FKey Key)
-{
-	Preview(Key == EKeys::SpaceBar ? FName(TEXT("Attack")) : Key.GetFName());
 }
 
 bool ATDMasterYiFigure::Preview(FName Command)

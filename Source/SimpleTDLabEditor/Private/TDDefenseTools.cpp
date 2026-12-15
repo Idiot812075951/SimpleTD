@@ -13,7 +13,10 @@
 #include "Combat/TDEffects.h"
 #include "Components/Button.h"
 #include "Components/Image.h"
-#include "Components/InputComponent.h"
+#include "Engine/LocalPlayer.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "InputAction.h"
 #include "Components/Overlay.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Components/DirectionalLightComponent.h"
@@ -337,22 +340,40 @@ FString UTDLabToolset::TestDefense(const FString& Command)
 		}
 		Button->OnClicked.Broadcast();
 	}
-	else if (Command.StartsWith(TEXT("Key_")))
+	else if (Command.StartsWith(TEXT("Key_")) || Command == TEXT("Bindings"))
 	{
 		auto* PC = Cast<ATDDefenseController>(World->GetFirstPlayerController());
-		if (PC && PC->InputComponent && PC->GetPawn<ATDDefenseTower>())
+		auto* Input = PC ? Cast<UEnhancedInputComponent>(PC->InputComponent) : nullptr;
+		auto* Local = PC ? PC->GetLocalPlayer() : nullptr;
+		auto* Subsystem = Local ? Local->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>() : nullptr;
+		if (!Input || !Subsystem || !PC->GetPawn<ATDDefenseTower>())
 		{
-			const FKey Key(FName(*Command.Mid(4)));
-			for (auto& Binding : PC->InputComponent->KeyBindings)
+			return TEXT("No local defense input");
+		}
+		const bool bInspect = Command == TEXT("Bindings");
+		const FKey Key(bInspect ? NAME_None : FName(*Command.Mid(4)));
+		FString Report;
+		for (const auto& Binding : Input->GetActionEventBindings())
+		{
+			const UInputAction* Action = Binding->GetAction();
+			if (!Action)
 			{
-				if (Binding.Chord.Key == Key && Binding.KeyEvent == IE_Pressed)
+				continue;
+			}
+			for (const FKey& Bound : Subsystem->QueryKeysMappedToAction(Action))
+			{
+				if (bInspect)
 				{
-					Binding.KeyDelegate.Execute(Key);
-					return InspectDefense();
+					Report += FString::Printf(TEXT("%s=%s "), *Bound.ToString(), *Action->GetName());
+				}
+				else if (Bound == Key)
+				{
+					Subsystem->InjectInputForAction(Action, FInputActionValue(true), {}, {});
+					return FString::Printf(TEXT("Injected %s"), *Action->GetName());
 				}
 			}
 		}
-		return TEXT("Missing gameplay key binding");
+		return bInspect ? Report : TEXT("Missing gameplay key binding");
 	}
 	else if (Command.Len() <= 6)
 	{
@@ -362,7 +383,8 @@ FString UTDLabToolset::TestDefense(const FString& Command)
 			{
 				continue;
 			}
-			It->Command(FName(*Command));
+			It->Command(Command == TEXT("T") ? FName(TEXT("ToggleAttack")) :
+				Command == TEXT("Enter") ? FName(TEXT("Restart")) : FName(*Command));
 			break;
 		}
 	}

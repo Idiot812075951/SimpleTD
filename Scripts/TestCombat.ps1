@@ -10,7 +10,7 @@ $editor = Join-Path $EngineDir 'Binaries\Win64\UnrealEditor-Cmd.exe'
 $report = Join-Path $root 'Saved\CombatTests'
 $log = Join-Path $root 'Saved\Logs\CombatTests.log'
 if (-not $SkipBuild) {
-    & $build SimpleTDEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE -NoUnity -MaxParallelActions=6
+    & $build SimpleTDEditor Win64 Development "-Project=$project" -WaitMutex -NoHotReloadFromIDE -MaxParallelActions=6
     if ($LASTEXITCODE -ne 0) { throw "Build failed ($LASTEXITCODE)" }
 }
 

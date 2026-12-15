@@ -2,7 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/Actor.h"
-#include "InputCoreTypes.h"
+#include "TDInputAction.h"
 #include "TDMasterYiFigure.generated.h"
 
 class UStaticMeshComponent;
@@ -15,7 +15,7 @@ class UUserWidget;
 class USkeletalMeshComponent;
 
 /** Stationary figure with its own animation library. Demo input is opt-in per placed instance. */
-UCLASS(Blueprintable)
+UCLASS(Blueprintable, Config=Game)
 class SIMPLETD_API ATDMasterYiFigure : public AActor
 {
 	GENERATED_BODY()
@@ -53,9 +53,14 @@ public:
 	TSubclassOf<UUserWidget> PreviewOverlay;
 
 private:
+	UPROPERTY(Config)
+	TSoftObjectPtr<UInputMappingContext> InputContext;
+
+	FTDInputBindings InputBindings;
+
 	void ApplyFigure();
 	void StartPreview();
-	void Input(FKey Key);
+	void HandleAction(FName Command) { Preview(Command); }
 	void NextMotion();
 
 	UPROPERTY(VisibleAnywhere)

@@ -6,6 +6,7 @@
 #include "AbilitySystemInterface.h"
 #include "GameplayCueInterface.h"
 #include "Engine/StaticMeshActor.h"
+#include "TDInputAction.h"
 #include "TDCombatLab.generated.h"
 
 class UTDCombatComponent;
@@ -21,7 +22,7 @@ public:
 };
 
 // This game mode is only assigned to the empty test level.
-UCLASS(NotBlueprintable)
+UCLASS(NotBlueprintable, Config=Game)
 class SIMPLETD_API ATDCombatLab : public AGameModeBase
 {
 	GENERATED_BODY()
@@ -29,6 +30,7 @@ class SIMPLETD_API ATDCombatLab : public AGameModeBase
 public:
 	ATDCombatLab();
 	virtual void StartPlay() override;
+	virtual void EndPlay(const EEndPlayReason::Type Reason) override;
 	virtual void Tick(float DeltaSeconds) override;
 
 	// Both PIE keyboard input and the project MCP test tool use this entry point.
@@ -36,7 +38,13 @@ public:
 	FString Describe() const;
 
 private:
+	UPROPERTY(Config)
+	TSoftObjectPtr<UInputMappingContext> InputContext;
+
+	FTDInputBindings InputBindings;
+
 	friend class ATDCombatLabHUD;
+	void HandleAction(FName Command) { RunCommand(Command); }
 	void ResetLab();
 	UTDCombatComponent* SpawnTarget(const FVector& Position);
 
