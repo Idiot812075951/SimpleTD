@@ -1,0 +1,25 @@
+* text=auto
+*.h text
+*.cpp text
+*.cs text
+*.ps1 text
+*.py text
+*.ini text
+*.uproject text
+*.md text
+*.csv text
+*.json text
+*.png binary
+*.jpg binary
+*.wav binary
+*.uasset filter=lfs diff=lfs merge=lfs -text
+*.umap filter=lfs diff=lfs merge=lfs -text
+*.ubulk filter=lfs diff=lfs merge=lfs -text
+*.uexp filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.fbx filter=lfs diff=lfs merge=lfs -text
+*.glb filter=lfs diff=lfs merge=lfs -text
+*.mp4 filter=lfs diff=lfs merge=lfs -text
+
+# Strip machine-specific Android File Server credentials from the shared config.
+Config/DefaultEngine.ini filter=simpletd-engine
